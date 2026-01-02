@@ -1,6 +1,8 @@
+
 <!DOCTYPE html>
 <html lang="mk">
 <head>
+
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -8,13 +10,14 @@
 
 <script>
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('service-worker.js')
-    .then(()=>console.log('Service Worker Registered'));
+ navigator.serviceWorker.register('service-worker.js');
 }
 </script>
+
 <meta charset="UTF-8">
-<meta name="viewport"content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kafana POS</title>
+
 <style>
 body{
  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
@@ -36,9 +39,7 @@ h2,h3{ margin:6px 0; }
  font-size:20px;
  box-shadow:0 4px 10px rgba(0,0,0,0.25);
  cursor:pointer;
- transition:0.2s;
 }
-.masa:hover{ transform:scale(1.05); }
 .zafatena{ background:#ffcc80; }
 
 button{
@@ -50,9 +51,7 @@ button{
  color:white;
  font-size:20px;
  cursor:pointer;
- transition:0.2s;
 }
-button:hover{ opacity:0.9; }
 button.green{ background:#388e3c; }
 button.red{ background:#d32f2f; }
 
@@ -63,27 +62,10 @@ button.red{ background:#d32f2f; }
  border-radius:16px;
  box-shadow:0 2px 8px rgba(0,0,0,0.15);
  display:flex;
- justify-content: space-between;
+ justify-content:space-between;
  align-items:center;
- transition:0.3s;
  font-size:18px;
-}
-.item.flash{
- background:#c8e6c9;
-}
-
-.category{
- background:#ddd;
- padding:10px;
- border-radius:12px;
- margin-top:12px;
- font-weight:bold;
- font-size:18px;
-}
-
-.menu-item{
- display:inline-block;
- margin:6px;
+ flex-wrap:wrap;
 }
 
 .total{
@@ -92,81 +74,119 @@ button.red{ background:#d32f2f; }
  margin-top:12px;
  text-align:right;
 }
+
+.dropdown{
+ background:#e0e0e0;
+ border-radius:16px;
+ margin-top:12px;
+ padding:16px;
+ font-size:22px;
+ font-weight:bold;
+ display:flex;
+ justify-content:space-between;
+ cursor:pointer;
+}
+.dropdown-items{ display:none; margin-top:10px; }
+.dropdown.open + .dropdown-items{ display:block; }
+.menu-item{ display:inline-block; margin:6px; }
+
+input{ width:80px; }
 </style>
 </head>
 
 <body>
 
-<!-- ЕКРАН МАСИ -->
+<!-- МАСИ -->
 <div id="screenMasi">
  <h2>Маси</h2>
  <h3>Дневен промет: <span id="promet">0</span> ден</h3>
+ <button onclick="openReport()">📊 Извештај</button>
+ <button onclick="openPopis()">📋 Попис</button>
  <div id="masi"></div>
 </div>
 
-<!-- ЕКРАН МАСА -->
+<!-- МАСА -->
 <div id="screenMasa" style="display:none">
  <button onclick="backToMasi()">⬅ Маси</button>
  <h3 id="masaTitle"></h3>
-
  <div id="items"></div>
-
  <div class="total">Вкупно: <span id="total">0</span> ден</div>
-
  <button class="green" onclick="openMenu()">➕ Додај</button>
  <button class="red" onclick="clearMasa()">💰 Плати</button>
 </div>
 
-<!-- ЕКРАН МЕНИ -->
+<!-- МЕНИ -->
 <div id="screenMenu" style="display:none">
  <button onclick="backToMasa()">⬅ Назад</button>
  <h3>Мени</h3>
  <div id="menu"></div>
 </div>
 
+<!-- ИЗВЕШТАЈ -->
+<div id="screenReport" style="display:none">
+ <button onclick="backFromReport()">⬅ Назад</button>
+ <h3>Извештај</h3>
+ <input type="date" id="reportDate" onchange="renderReport()">
+ <div id="reportContent"></div>
+</div>
+
+<!-- ПОПИС -->
+<div id="screenPopis" style="display:none">
+ <button onclick="backFromPopis()">⬅ Назад</button>
+ <h3>Попис</h3>
+ <div id="popisList"></div>
+</div>
+
 <script>
-// ===== МЕНИ =====
+/* ================== МЕНИ (НЕ Е МЕНУВАНО) ================== */
 const menu = {
- "Алкохолни":[
-  {id:1,name:"Скопско пиво",price:120},
-  {id:2,name:"Вино",price:150}
+ "Пиво":[
+  {id:1,name:"Скопско",price:90},
+  {id:2,name:"Скопско Smooth",price:90},
+  {id:3,name:"Хајнекен",price:110},
+  {id:4,name:"Златен Даб",price:90},
+  {id:5,name:"Горско",price:90},
+  {id:6,name:"Туборг",price:110},
+  {id:7,name:"Крали Марко",price:90}
  ],
- "Безалкохолни":[
-  {id:3,name:"Кока кола",price:100},
-  {id:4,name:"Сок",price:100}
- ],
- "Скара":[
-  {id:5,name:"Ќебапи 10",price:300},
-  {id:6,name:"Ребра",price:350}
+ "Ракија":[
+  {id:8,name:"Лозова Жолта Тиквеш",price:70},
+  {id:9,name:"Св. Трифун",price:120},
+  {id:10,name:"Бовин Жолта",price:90},
+  {id:11,name:"Стомаклија",price:80},
+  {id:12,name:"Мастика",price:80},
+  {id:13,name:"Азбука",price:100},
+  {id:14,name:"Узо",price:70},
+  {id:15,name:"Вигор",price:60},
+  {id:16,name:"Smirnoff",price:70}
  ]
 };
 
-// ===== МАСИ =====
+/* ================== ПОПИС (ИСТИ АРТИКЛИ КАКО МЕНИ) ================== */
+let popis = JSON.parse(localStorage.getItem("popis")) || {};
+for(let cat in menu){
+ menu[cat].forEach(it=>{
+  if(!popis[it.id]) popis[it.id]={ stock:0 };
+ });
+}
+localStorage.setItem("popis",JSON.stringify(popis));
+
+/* ================== МАСИ ================== */
 let masi = JSON.parse(localStorage.getItem("masi")) ||
  Array.from({length:8},(_,i)=>({broj:i+1,naracki:[]}));
 
 let current=0;
 
-// ===== ДНЕВЕН ПРОМЕТ =====
-function todayKey(){
- return "promet-"+new Date().toISOString().slice(0,10);
-}
-function getPromet(){
- return Number(localStorage.getItem(todayKey()))||0;
-}
-function addPromet(x){
- localStorage.setItem(todayKey(),getPromet()+x);
- renderPromet();
-}
-function renderPromet(){
- document.getElementById("promet").innerText=getPromet();
-}
+/* ================== ПРОМЕТ ================== */
+function todayKey(){ return "promet-"+new Date().toISOString().slice(0,10); }
+function getPromet(){ return Number(localStorage.getItem(todayKey()))||0; }
+function addPromet(x){ localStorage.setItem(todayKey(),getPromet()+x); renderPromet(); }
+function renderPromet(){ document.getElementById("promet").innerText=getPromet(); }
 renderPromet();
 
-// ===== МАСИ =====
+/* ================== МАСИ ================== */
 function renderMasi(){
- const d=document.getElementById("masi");
- d.innerHTML="";
+ const d=document.getElementById("masi"); d.innerHTML="";
  masi.forEach((m,i)=>{
   let div=document.createElement("div");
   div.className="masa"+(m.naracki.length?" zafatena":"");
@@ -177,7 +197,6 @@ function renderMasi(){
 }
 renderMasi();
 
-// ===== НАВИГАЦИЈА =====
 function openMasa(i){
  current=i;
  screenMasi.style.display="none";
@@ -185,112 +204,97 @@ function openMasa(i){
  masaTitle.innerText="Маса "+masi[i].broj;
  renderMasa();
 }
+function backToMasi(){ save(); screenMasa.style.display="none"; screenMasi.style.display="block"; renderMasi(); }
 
-function backToMasi(){
- save();
- screenMasa.style.display="none";
- screenMasi.style.display="block";
- renderMasi();
-}
+/* ================== МЕНИ ================== */
+function openMenu(){ screenMasa.style.display="none"; screenMenu.style.display="block"; renderMenu(); }
+function backToMasa(){ screenMenu.style.display="none"; screenMasa.style.display="block"; renderMasa(); }
 
-function openMenu(){
- screenMasa.style.display="none";
- screenMenu.style.display="block";
- renderMenu();
-}
-
-function backToMasa(){
- screenMenu.style.display="none";
- screenMasa.style.display="block";
- renderMasa();
-}
-
-// ===== МЕНИ =====
 function renderMenu(){
- const m=document.getElementById("menu");
- m.innerHTML="";
- for(let cat in menu){
-  m.innerHTML+=`<div class="category">${cat}</div>`;
+ const m=document.getElementById("menu"); m.innerHTML="";
+ Object.keys(menu).forEach(cat=>{
+  m.innerHTML+=`<div class="dropdown" onclick="this.classList.toggle('open')">${cat}</div><div class="dropdown-items"></div>`;
+ });
+ document.querySelectorAll(".dropdown").forEach((d,i)=>{
+  let c=d.nextElementSibling;
+  let cat=Object.keys(menu)[i];
   menu[cat].forEach(it=>{
-   m.innerHTML+=`
-    <div class="menu-item">
-     <button class="green" onclick="addItem(${it.id})">
-      ${it.name}<br>${it.price} ден
-     </button>
-    </div>`;
+   c.innerHTML+=`<div class="menu-item"><button class="green" onclick="addItem(${it.id})">${it.name}<br>${it.price} ден</button></div>`;
   });
- }
+ });
 }
 
-// ===== ДОДАЈ =====
+/* ================== ДОДАВАЊЕ ================== */
 function addItem(id){
- let masa=masi[current];
  let item;
  for(let cat in menu){
   item=menu[cat].find(x=>x.id===id);
   if(item) break;
  }
- let n=masa.naracki.find(x=>x.id===id);
+ let n=masi[current].naracki.find(x=>x.id===id);
  if(n) n.qty++;
- else masa.naracki.push({...item,qty:1});
- 
+ else masi[current].naracki.push({...item,qty:1});
+ popis[id].stock--;
+ savePopis();
  save();
- renderMasa(); 
- flashLastItem(); // визуелна потврда
+ renderMasa();
 }
 
-// ===== ВИЗУЕЛНА ПОТВРДА НА ПОСЛЕДНИОТ АРТИКЛ =====
-function flashLastItem(){
- const itemsDiv = document.getElementById("items");
- if(itemsDiv.children.length === 0) return;
- let last = itemsDiv.children[itemsDiv.children.length-1];
- last.classList.add("flash");
- setTimeout(()=>last.classList.remove("flash"),400);
-}
-
-// ===== МАСА =====
+/* ================== МАСА ================== */
 function renderMasa(){
- const d=document.getElementById("items");
- d.innerHTML="";
+ const d=document.getElementById("items"); d.innerHTML="";
  let total=0;
  masi[current].naracki.forEach((n,i)=>{
   total+=n.qty*n.price;
   d.innerHTML+=`
    <div class="item">
-    ${n.name} (${n.price})
+    ${n.name}
     <button onclick="changeQty(${i},-1)">−</button>
     ${n.qty}
     <button onclick="changeQty(${i},1)">+</button>
-    = ${n.qty*n.price} ден
+    ${n.qty*n.price} ден
    </div>`;
  });
- document.getElementById("total").innerText=total;
+ totalEl.innerText=total;
 }
 
-// ===== + / − =====
-function changeQty(i,d){
- let n=masi[current].naracki[i];
- n.qty+=d;
- if(n.qty<=0) masi[current].naracki.splice(i,1);
- renderMasa(); save();
-}
-
-// ===== ПЛАТИ =====
+/* ================== ПЛАЌАЊЕ ================== */
 function clearMasa(){
- if(confirm("Да се наплати масата?")){
-  let s=0;
-  masi[current].naracki.forEach(n=>s+=n.qty*n.price);
-  addPromet(s);
-  masi[current].naracki=[];
-  save();
-  backToMasi();
+ let s=0;
+ masi[current].naracki.forEach(n=>s+=n.qty*n.price);
+ addPromet(s);
+ masi[current].naracki=[];
+ save();
+ backToMasi();
+}
+
+/* ================== ПОПИС ================== */
+function openPopis(){
+ screenMasi.style.display="none";
+ screenPopis.style.display="block";
+ renderPopis();
+}
+function backFromPopis(){
+ screenPopis.style.display="none";
+ screenMasi.style.display="block";
+}
+function renderPopis(){
+ const d=document.getElementById("popisList"); d.innerHTML="";
+ for(let cat in menu){
+  d.innerHTML+=`<h3>${cat}</h3>`;
+  menu[cat].forEach(it=>{
+   d.innerHTML+=`
+    <div class="item">
+     ${it.name}
+     <input type="number" value="${popis[it.id].stock}"
+      onchange="popis[${it.id}].stock=Number(this.value);savePopis()">
+    </div>`;
+  });
  }
 }
+function savePopis(){ localStorage.setItem("popis",JSON.stringify(popis)); }
 
-// ===== SAVE =====
-function save(){
- localStorage.setItem("masi",JSON.stringify(masi));
-}
+function save(){ localStorage.setItem("masi",JSON.stringify(masi)); }
 </script>
 
 </body>
